@@ -3,6 +3,30 @@ require 'init.php';
 /**
  * Renders the post grid block on server.
  */
+function ptam_get_profile_image( $attributes, $post_thumb_id = 0, $post_author = 0, $post_id = 0 ) {
+	ob_start();
+	// Get the featured image
+	$list_item_markup = '';
+	if ( isset( $attributes['displayPostImage'] ) && $attributes['displayPostImage'] ) {
+		$post_thumb_size = $attributes['imageTypeSize'];
+		$image_type = $attributes['imageType'];
+		if( $image_type === 'gravatar' ) {
+			$list_item_markup .= sprintf(
+				'<div class="ptam-block-post-grid-image"><a href="%1$s" rel="bookmark">%2$s</a></div>',
+				esc_url( get_permalink( $post_id ) ),
+				get_avatar( $post_author, $attributes['avatarSize'] )
+			);
+		} else {
+			$list_item_markup .= sprintf(
+				'<div class="ptam-block-post-grid-image"><a href="%1$s" rel="bookmark">%2$s</a></div>',
+				esc_url( get_permalink( $post_id ) ),
+				wp_get_attachment_image( $post_thumb_id, $post_thumb_size )
+			);
+		}
+		echo $list_item_markup;
+	}
+	return ob_get_clean();
+}
 function ptam_custom_posts( $attributes ) {
 	$post_args = array(
 		'post_type' => $attributes['postType'],
@@ -19,6 +43,8 @@ function ptam_custom_posts( $attributes ) {
 			) );
 		}
 	}
+	$image_placememt_options = $attributes['imageLocation'];
+	$image_size = $attributes['imageTypeSize'];
 	$recent_posts = new WP_Query( $post_args );
 
 	$list_items_markup = '';
@@ -31,7 +57,7 @@ function ptam_custom_posts( $attributes ) {
 			// Get the post ID
 			$post_id = $post->ID;
 
-			// Get the post thumbnail 
+			// Get the post thumbnail
 			$post_thumb_id = get_post_thumbnail_id( $post_id );
 
 			if ( $post_thumb_id && isset( $attributes['displayPostImage'] ) && $attributes['displayPostImage'] ) {
@@ -45,20 +71,8 @@ function ptam_custom_posts( $attributes ) {
 				'<article class="%1$s">',
 				esc_attr( $post_thumb_class )
 			);
-			
-			// Get the featured image
-			if ( isset( $attributes['displayPostImage'] ) && $attributes['displayPostImage'] && $post_thumb_id ) {
-				if( $attributes['imageCrop'] === 'landscape' ) {
-					$post_thumb_size = 'ptam-block-post-grid-landscape';
-				} else {
-					$post_thumb_size = 'ptam-block-post-grid-square';
-				}
-				
-				$list_items_markup .= sprintf( 
-					'<div class="ptam-block-post-grid-image"><a href="%1$s" rel="bookmark">%2$s</a></div>',
-					esc_url( get_permalink( $post_id ) ),
-					wp_get_attachment_image( $post_thumb_id, $post_thumb_size ) 
-				);
+			if ( 'regular' === $image_placememt_options ) {
+				$list_items_markup .= ptam_get_profile_image( $attributes, $post_thumb_id, $post->post_author, $post->ID );
 			}
 
 			// Wrap the text content
@@ -66,7 +80,7 @@ function ptam_custom_posts( $attributes ) {
 				'<div class="ptam-block-post-grid-text">'
 			);
 
-				// Get the post title 
+				// Get the post title
 				$title = get_the_title( $post_id );
 
 				if ( ! $title ) {
@@ -81,8 +95,16 @@ function ptam_custom_posts( $attributes ) {
 
 				// Wrap the byline content
 				$list_items_markup .= sprintf(
-					'<div class="ptam-block-post-grid-byline">'
-				);
+					'<div class="ptam-block-post-grid-byline %s">', $attributes['changeCapitilization'] ? 'ptam-text-lower-case' : '' );
+
+					// Get the featured image
+					if ( isset( $attributes['displayPostImage'] ) && $attributes['displayPostImage'] && $post_thumb_id && 'below_title' === $attributes['imageLocation']) {
+
+						$list_items_markup .= sprintf(
+							'<div class="ptam-block-post-grid-image"><a href="%1$s" rel="bookmark">%2$s</a></div>',
+							esc_url( get_permalink( $post_id ) ),
+							ptam_get_profile_image( $attributes, $post_thumb_id, $post->post_author, $post->ID ) );
+					}
 
 					// Get the post author
 					if ( isset( $attributes['displayPostAuthor'] ) && $attributes['displayPostAuthor'] ) {
@@ -92,13 +114,33 @@ function ptam_custom_posts( $attributes ) {
 							esc_html( get_author_posts_url( $post->post_author ) )
 						);
 					}
-					
+
 					// Get the post date
 					if ( isset( $attributes['displayPostDate'] ) && $attributes['displayPostDate'] ) {
 						$list_items_markup .= sprintf(
 							'<time datetime="%1$s" class="ptam-block-post-grid-date">%2$s</time>',
 							esc_attr( get_the_date( 'c', $post_id ) ),
 							esc_html( get_the_date( '', $post_id ) )
+						);
+					}
+					// Get the taxonomies
+					if ( isset( $attributes['displayTaxonomies'] ) && $attributes['displayTaxonomies'] ) {
+						$taxonomies = get_object_taxonomies( $post->post_type, 'objects' );
+						$terms = array();
+						foreach( $taxonomies as $key => $taxonomy ) {
+							$terms[$key] = get_the_term_list( $post->ID, $key, '', ', ' );
+						}
+						foreach( $taxonomies as $key => $taxonomy ) {
+							if ( false === $terms[$key] ) continue;
+							$list_items_markup .= sprintf( '<div class="ptam-terms"><span class="ptam-term-label">%s: </span><span class="ptam-term-values">%s</span></div>', $taxonomy->label, $terms[$key] );
+						}
+					}
+					// Get the featured image
+					if ( isset( $attributes['displayPostImage'] ) && $attributes['displayPostImage'] && $post_thumb_id && 'below_title_and_meta' === $attributes['imageLocation']) {
+						$list_items_markup .= sprintf(
+							'<div class="ptam-block-post-grid-image"><a href="%1$s" rel="bookmark">%2$s</a></div>',
+							esc_url( get_permalink( $post_id ) ),
+							ptam_get_profile_image( $attributes, $post_thumb_id, $post->post_author, $post->ID )
 						);
 					}
 
@@ -135,6 +177,21 @@ function ptam_custom_posts( $attributes ) {
 						);
 					}
 
+					// Get the featured image
+					if ( isset( $attributes['displayPostImage'] ) && $attributes['displayPostImage'] && $post_thumb_id && 'bottom' === $attributes['imageLocation']) {
+						if( $attributes['imageCrop'] === 'landscape' ) {
+							$post_thumb_size = 'ptam-block-post-grid-landscape';
+						} else {
+							$post_thumb_size = 'ptam-block-post-grid-square';
+						}
+
+						$list_items_markup .= sprintf(
+							'<div class="ptam-block-post-grid-image"><a href="%1$s" rel="bookmark">%2$s</a></div>',
+							esc_url( get_permalink( $post_id ) ),
+							ptam_get_profile_image( $attributes, $post_thumb_id, $post->post_author, $post->ID )
+						);
+					}
+
 				// Close the excerpt content
 				$list_items_markup .= sprintf(
 					'</div>'
@@ -156,7 +213,7 @@ function ptam_custom_posts( $attributes ) {
 	if ( isset( $attributes['className'] ) ) {
 		$class .= ' ' . $attributes['className'];
 	}
-	
+
 	$grid_class = 'ptam-post-grid-items';
 
 	if ( isset( $attributes['postLayout'] ) && 'list' === $attributes['postLayout'] ) {
@@ -204,7 +261,7 @@ function ptam_custom_posts( $attributes ) {
  * Registers the `core/latest-posts` block on server.
  */
 function ptam_register_custom_posts_block() {
-	
+
 	// Check if the register function exists
 	if ( ! function_exists( 'register_block_type' ) ) {
 		return;
@@ -216,9 +273,37 @@ function ptam_register_custom_posts_block() {
 				'type' => 'string',
 				'default' => 'post',
 			),
+			'imageLocation' => array(
+				'type' => 'string',
+				'default' => 'regular'
+			),
+			'changeCapitilization' => array(
+				'type' => 'bool',
+				'value' => false
+			),
+			'imageSize' => array(
+				'type' => 'string',
+				'default' => 'ptam-block-post-grid-landscape'
+			),
+			'imageTypeSize' => array(
+				'type' => 'string',
+				'default' => 'thumbnail',
+			),
+			'imageType' => array(
+				'type' => 'string',
+				'default' => 'regular'
+			),
+			'avatarSize' => array(
+				'type' => 'string',
+				'default' => 500
+			),
 			'taxonomy' => array(
 				'type' => 'string',
 				'default' => 'category',
+			),
+			'displayTaxonomies' => array(
+				'type' => 'bool',
+				'default' => true,
 			),
 			'term' => array(
 				'type' => 'number',

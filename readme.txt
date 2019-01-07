@@ -1,9 +1,9 @@
-=== Post Type Archive Mapping ===
+=== Archive Mapping and Post Selector Gutenberg Block ===
 Contributors: ronalfy
-Tags: post types, archive, mapping, gutenberg
-Requires at least: 4.9
+Tags: post types, archive, mapping, gutenberg, block
+Requires at least: 5.0
 Tested up to: 5.0
-Stable tag: 1.0.1
+Stable tag: 2.0.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Donate link: https://mediaron.com/give/
@@ -28,6 +28,13 @@ https://www.youtube.com/watch?v=QT0QIdTBrdk?rel=0
 <li>Use page templates on your pages for flexibility.</li>
 <li>Custom Gutenberg block for showing your posts.</li>
 </ul>
+
+<h2>Gutenberg Block</h2>
+
+This 5-minute video covers how the Gutenberg block works.
+
+https://www.youtube.com/watch?v=Kozrc-1rSJY&rel=0
+
 
 == Installation ==
 
@@ -55,6 +62,10 @@ No, this plugin only works with pages.
 3. Settings->Reading option
 
 == Changelog ==
+
+= 2.0.0 =
+* Released 2019-01-06
+* Numerous enhancements to the Gutenberg block including showing taxonomies, setting the image type (Avatar vs Regular), setting where the featured image is displayed, selecting the image size, and much more.
 
 = 1.0.1 =
 * Released 2018-11-07
