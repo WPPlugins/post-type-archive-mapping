@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import moment from 'moment';
+import dayjs from 'dayjs';
 import classnames from 'classnames';
 import axios from 'axios';
 var HtmlToReactParser = require('html-to-react').Parser;
@@ -29,7 +29,7 @@ const {
 	BlockAlignmentToolbar,
 	BlockControls,
 	PanelColorSettings,
-} = wp.editor;
+} = wp.blockEditor;
 
 
 const MAX_POSTS_COLUMNS = 6;
@@ -58,6 +58,7 @@ class PTAM_Custom_Posts extends Component {
 			taxonomyList: [],
 			termsList: [],
 			imageSizes: [],
+			fonts: [],
 			userTaxonomies: [],
 			userTerms: [],
 			imageLocation: this.props.attributes.imageLocation,
@@ -80,6 +81,7 @@ class PTAM_Custom_Posts extends Component {
 				loading: false,
 				latestPosts: response.data.posts,
 				imageSizes: response.data.image_sizes,
+				fonts: response.data.fonts,
 				userTaxonomies: response.data.taxonomies,
 				userTerms: response.data.terms
 			} );
@@ -113,6 +115,7 @@ class PTAM_Custom_Posts extends Component {
 		let termsList = [];
 		let userTaxonomies = [];
 		let userTerms = [];
+		let fonts = [];
 		const props = jQuery.extend({}, this.props.attributes, object);
 		let { postType, order, orderBy, avatarSize,imageType,imageTypeSize,taxonomy, term, postsToShow, imageCrop, linkColor } = props;
 
@@ -123,6 +126,7 @@ class PTAM_Custom_Posts extends Component {
 				latestPosts = response.data.posts;
 				imageSizes = response.data.image_sizes;
 				userTaxonomies = response.data.taxonomies;
+				fonts = response.data.fonts;
 
 				// Get Post Types
 				axios.get(ptam_globals.rest_url + 'wp/v2/types').then( ( response ) => {
@@ -152,14 +156,15 @@ class PTAM_Custom_Posts extends Component {
 
 							// Now Set State
 							this.setState( {
-								'loading': false,
-								'imageSizes': imageSizes,
-								'latestPosts': latestPosts,
-								'postTypeList': postTypeList,
-								'taxonomyList': taxonomyList,
-								'termsList': termsList,
-								'userTaxonomies': userTaxonomies,
-								'userTerms': userTerms,
+								loading: false,
+								imageSizes: imageSizes,
+								fonts: fonts,
+								latestPosts: latestPosts,
+								postTypeList: postTypeList,
+								taxonomyList: taxonomyList,
+								termsList: termsList,
+								userTaxonomies: userTaxonomies,
+								userTerms: userTerms,
 							} );
 						});
 
@@ -361,7 +366,7 @@ class PTAM_Custom_Posts extends Component {
 	render() {
 		let htmlToReactParser = new HtmlToReactParser();
 		const { attributes, setAttributes } = this.props;
-		const { postType, term, taxonomy, displayPostDate, displayPostExcerpt, displayPostAuthor, displayPostImage,displayPostLink, align, postLayout, columns, order, pagination, orderBy, postsToShow, readMoreText, imageLocation, taxonomyLocation, imageType, imageTypeSize, avatarSize, changeCapitilization, displayTaxonomies, trimWords, titleAlignment, imageAlignment, metaAlignment, contentAlignment, padding, border, borderRounded, borderColor, backgroundColor, titleColor, linkColor, contentColor, continueReadingColor } = attributes;
+		const { postType, term, taxonomy, displayPostDate, displayPostExcerpt, displayPostAuthor, displayPostImage,displayPostLink, align, postLayout, columns, order, pagination, orderBy, postsToShow, readMoreText, imageLocation, taxonomyLocation, imageType, imageTypeSize, avatarSize, changeCapitilization, displayTaxonomies, trimWords, titleAlignment, imageAlignment, metaAlignment, contentAlignment, padding, border, borderRounded, borderColor, backgroundColor, titleColor, linkColor, contentColor, continueReadingColor, titleFont, metaFont, contentFont, continueReadingFont } = attributes;
 
 		let userTaxonomies = this.state.userTaxonomies;
 		let userTaxonomiesArray = [];
@@ -381,6 +386,13 @@ class PTAM_Custom_Posts extends Component {
 		let imageSizes = this.state.imageSizes;
 		for ( var key in imageSizes ) {
 			imageSizeOptions.push( { value: key, label: key })
+		}
+
+		// Fonts
+		let fontOptions = [];
+		let fonts = this.state.fonts;
+		for ( var key in fonts ) {
+			fontOptions.push( { value: key, label: fonts[key] })
 		}
 
 		let imageDisplayOptionsTypes = [];
@@ -425,6 +437,7 @@ class PTAM_Custom_Posts extends Component {
 							onChange={ ( value ) => { this.props.setAttributes( { taxonomy: value } ); this.get_term_list( { taxonomy: value } ); this.get_latest_posts({ taxonomy: value }); } }
 					/>
 					<SelectControl
+							mutltiple
 							label={ __( 'Terms',  'post-type-archive-mapping' ) }
 							options={ this.state.termsList }
 							value={ term }
@@ -442,7 +455,7 @@ class PTAM_Custom_Posts extends Component {
 							label={ __( 'Columns',  'post-type-archive-mapping' ) }
 							value={ columns }
 							onChange={ ( value ) => this.props.setAttributes( { columns: value } ) }
-							min={ 2 }
+							min={ 1 }
 							max={ ! hasPosts ? MAX_POSTS_COLUMNS : Math.min( MAX_POSTS_COLUMNS, latestPosts.length ) }
 						/>
 					}
@@ -665,6 +678,32 @@ class PTAM_Custom_Posts extends Component {
 						>
 					</PanelColorSettings>
 				</PanelBody>
+				<PanelBody title={ __( 'Fonts', 'post-type-archive-mapping' ) } initialOpen={false}>
+					<SelectControl
+						label={ __( 'Title Font', 'post-type-archive-mapping' ) }
+						options={ fontOptions }
+						value={ titleFont }
+						onChange={ ( value ) => { this.props.setAttributes( { titleFont: value } ); } }
+					/>
+					<SelectControl
+						label={ __( 'Meta Font', 'post-type-archive-mapping' ) }
+						options={ fontOptions }
+						value={ metaFont }
+						onChange={ ( value ) => { this.props.setAttributes( { metaFont: value } ); } }
+					/>
+					<SelectControl
+						label={ __( 'Content Font', 'post-type-archive-mapping' ) }
+						options={ fontOptions }
+						value={ contentFont }
+						onChange={ ( value ) => { this.props.setAttributes( { contentFont: value } ); } }
+					/>
+					<SelectControl
+						label={ __( 'Continue Reading Font', 'post-type-archive-mapping' ) }
+						options={ fontOptions }
+						value={ continueReadingFont }
+						onChange={ ( value ) => { this.props.setAttributes( { continueReadingFont: value } ); } }
+					/>
+				</PanelBody>
 			</InspectorControls>
 		);
 		if( this.state.loading ) {
@@ -718,17 +757,22 @@ class PTAM_Custom_Posts extends Component {
 			},
 		];
 
-		// Alignment Styles
-		const titleAlignmentStyles = postLayout === 'grid' ? { textAlign: titleAlignment } : {};
+		// Styles
+		let titleStyles = postLayout === 'grid' ? { textAlign: titleAlignment } : {};
+		titleStyles.fontFamily = titleFont;
 		const imageAlignmentStyles = postLayout === 'grid' ? { textAlign: imageAlignment } : {};
-		const metaAlignmentStyles = postLayout === 'grid' ? { textAlign: metaAlignment, color: contentColor } : { color: contentColor };
-		const contentAlignmentStyles = postLayout === 'grid' ? { textAlign: contentAlignment, color: contentColor } : { color: contentColor };
+		let metaStyles = postLayout === 'grid' ? { textAlign: metaAlignment, color: contentColor } : { color: contentColor };
+		metaStyles.fontFamily = metaFont;
+		let contentStyles = postLayout === 'grid' ? { textAlign: contentAlignment, color: contentColor } : { color: contentColor };
+		contentStyles.fontFamily = contentFont;
+		let continueReadingStyles = {
+			color: continueReadingColor,
+			fontFamily: continueReadingFont
+		};
 
 		// Color Styles
 		const titleColorStyles = { color: titleColor };
 		const linkColorStyles = { color: linkColor };
-		const continueReadingColorStyles = { color: continueReadingColor };
-
 
 		return (
 			<Fragment>
@@ -782,7 +826,7 @@ class PTAM_Custom_Posts extends Component {
 								}
 
 								<div className="ptam-block-post-grid-text">
-									<h2 className="entry-title" style={titleAlignmentStyles}><a href={ post.link } target="_blank" rel="bookmark" style={titleColorStyles}>{ decodeEntities( post.post_title.trim() ) || __( '(Untitled)', 'post-type-archive-mapping' ) }</a></h2>
+									<h2 className="entry-title" style={titleStyles}><a href={ post.link } target="_blank" rel="bookmark" style={titleColorStyles}>{ decodeEntities( post.post_title.trim() ) || __( '(Untitled)', 'post-type-archive-mapping' ) }</a></h2>
 									{displayPostImage && post.featured_image_src !== undefined && post.featured_image_src  && 'below_title' === this.state.imageLocation ? (
 											<div className="ptam-block-post-grid-image" style={imageAlignmentStyles}>
 												<a href={ post.link } target="_blank" rel="bookmark">
@@ -794,14 +838,14 @@ class PTAM_Custom_Posts extends Component {
 										)
 									}
 
-									<div className={`ptam-block-post-grid-byline ${capitilization}`} style={metaAlignmentStyles}>
+									<div className={`ptam-block-post-grid-byline ${capitilization}`} style={metaStyles}>
 										{ displayPostAuthor && post.author_info.display_name !== 'undefined' && post.author_info.display_name &&
 											<div className="ptam-block-post-grid-author"><a className="ptam-text-link" target="_blank" href={ post.author_info.author_link } style={linkColorStyles}>{ post.author_info.display_name }</a></div>
 										}
 
 										{ displayPostDate && post.post_date_gmt &&
-											<time dateTime={ moment( post.post_date_gmt ).utc().format() } className={ 'ptam-block-post-grid-date' }>
-												{ moment( post.post_date_gmt ).local().format( 'MMMM DD, Y' ) }
+											<time dateTime={ dayjs( post.post_date_gmt ).format() } className={ 'ptam-block-post-grid-date' }>
+												{ dayjs( post.post_date_gmt ).format( 'MMMM DD, YYYY' ) }
 											</time>
 										}
 										{ userTaxonomiesArray.length > 0 && displayTaxonomies && 'regular' === taxonomyLocation &&
@@ -826,7 +870,7 @@ class PTAM_Custom_Posts extends Component {
 										}
 									</div>
 
-									<div className="ptam-block-post-grid-excerpt" style={contentAlignmentStyles}>
+									<div className="ptam-block-post-grid-excerpt" style={contentStyles}>
 										{ displayPostExcerpt && '' !==  post.post_excerpt &&
 											<Fragment>
 												{this.excerptParse(post.post_excerpt)}
@@ -834,7 +878,7 @@ class PTAM_Custom_Posts extends Component {
 										}
 
 										{ displayPostLink &&
-											<p><a className="ptam-block-post-grid-link ptam-text-link" href={ post.link } target="_blank" rel="bookmark" style={continueReadingColorStyles}>{ readMoreText }</a></p>
+											<p><a className="ptam-block-post-grid-link ptam-text-link" href={ post.link } target="_blank" rel="bookmark" style={continueReadingStyles}>{ readMoreText }</a></p>
 										}
 										{
 										displayPostImage && post.featured_image_src !== undefined && post.featured_image_src  && 'bottom' === this.state.imageLocation ? (
@@ -849,7 +893,7 @@ class PTAM_Custom_Posts extends Component {
 										}
 									</div>
 									{ userTaxonomiesArray.length > 0 && displayTaxonomies && 'below_content' === taxonomyLocation &&
-											<div style={metaAlignmentStyles}>
+											<div style={metaStyles}>
 												{userTaxonomiesArray.map((key) => {
 													if( post.terms[key.value] !== false ) {
 														return (<div className="ptam-terms"><span className="ptam-term-label">{key.label}: </span><span className="ptam-term-values" style={linkColorStyles}>{htmlToReactParser.parse(post.terms[key.value])}</span></div>);
