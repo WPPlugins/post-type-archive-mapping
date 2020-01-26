@@ -178,7 +178,8 @@ function ptam_custom_posts( $attributes ) {
 			$recent_posts->the_post();
 
 			// Get the post ID.
-			$post_id = $post->ID;
+			$post_id          = $post->ID;
+			$post_type_object = get_post_type_object( get_post_type( $post ) );
 
 			// Get the post thumbnail.
 			if ( 'gravatar' === $attributes['imageType'] ) {
@@ -221,24 +222,40 @@ function ptam_custom_posts( $attributes ) {
 
 			if ( $attributes['displayTitle'] ) {
 				if ( ! $attributes['removeStyles'] ) {
-					$list_items_markup .= sprintf(
-						'<%5$s class="ptam-block-post-grid-title" %3$s><a href="%1$s" rel="bookmark" style="%4$s">%2$s</a></%5$s>',
-						esc_url( get_permalink( $post_id ) ),
-						esc_html( $title ),
-						( 'grid' === $attributes['postLayout'] && ! $attributes['removeStyles'] ) ? "style='text-align: {$attributes['titleAlignment']}'" : '',
-						sprintf(
-							'color: %1$s; font-family: %2$s; box-shadow: unset;',
-							esc_attr( $attributes['titleColor'] ),
-							esc_attr( $attributes['titleFont'] )
-						),
-						$attributes['titleHeadingTag']
-					);
+					if ( $post_type_object->publicly_queryable ) {
+						$list_items_markup .= sprintf(
+							'<%5$s class="ptam-block-post-grid-title" %3$s><a href="%1$s" rel="bookmark" style="%4$s">%2$s</a></%5$s>',
+							esc_url( get_permalink( $post_id ) ),
+							esc_html( $title ),
+							( 'grid' === $attributes['postLayout'] && ! $attributes['removeStyles'] ) ? "style='text-align: {$attributes['titleAlignment']}'" : '',
+							sprintf(
+								'color: %1$s; font-family: %2$s; box-shadow: unset;',
+								esc_attr( $attributes['titleColor'] ),
+								esc_attr( $attributes['titleFont'] )
+							),
+							$attributes['titleHeadingTag']
+						);
+					} else {
+						$list_items_markup .= sprintf(
+							'<%3$s class="ptam-block-post-grid-title" %2$s>%1$s</%3$s>',
+							esc_html( $title ),
+							( 'grid' === $attributes['postLayout'] && ! $attributes['removeStyles'] ) ? "style='text-align: {$attributes['titleAlignment']}; color: {$attributes['titleColor']}; font-family: {$attributes['titleFont']}'" : '',
+							wp_kses_post( $attributes['titleHeadingTag'] )
+						);
+					}
 				} else {
-					$list_items_markup .= sprintf(
-						'<h2 class="ptam-block-post-grid-title" ><a href="%1$s" rel="bookmark">%2$s</a></h2>',
-						esc_url( get_permalink( $post_id ) ),
-						esc_html( $title )
-					);
+					if ( $post_type_object->publicly_queryable ) {
+						$list_items_markup .= sprintf(
+							'<h2 class="ptam-block-post-grid-title"><a href="%1$s" rel="bookmark">%2$s</a></h2>',
+							esc_url( get_permalink( $post_id ) ),
+							esc_html( $title )
+						);
+					} else {
+						$list_items_markup .= sprintf(
+							'<h2 class="ptam-block-post-grid-title">%1$s</h2>',
+							esc_html( $title )
+						);
+					}
 				}
 			}
 
@@ -301,6 +318,20 @@ function ptam_custom_posts( $attributes ) {
 									 */
 									$custom_field_value   = apply_filters( 'ptam_custom_field', $custom_field_value, $maybe_custom_field, $post_id );
 									$custom_fields_markup = str_replace( $custom_field_match, $custom_field_value, $custom_fields_markup );
+								} else {
+									/**
+									 * Filter the custom field value.
+									 *
+									 * Filter the custom field value.
+									 *
+									 * @since 3.0.0
+									 *
+									 * @param mixed  $custom_field_value The custom field value.
+									 * @param string $maybe_custom_field The custom field name.
+									 * @param int    $post_id            The Post ID.
+									 */
+									$custom_field_value   = apply_filters( 'ptam_custom_field', '', $maybe_custom_field, $post_id );
+									$custom_fields_markup = str_replace( $custom_field_match, $custom_field_value, $custom_fields_markup );
 								}
 							}
 						}
@@ -309,18 +340,26 @@ function ptam_custom_posts( $attributes ) {
 					$list_items_markup .= '</div>';
 				}
 			}
-			// Wrap the byline content.
-			if ( ! $attributes['removeStyles'] ) {
-				$list_items_markup .= sprintf(
-					'<div class="ptam-block-post-grid-byline %s" %s>',
-					isset( $attributes['changeCapitilization'] ) && $attributes['changeCapitilization'] ? 'ptam-text-lower-case' : '',
-					'grid' === $attributes['postLayout'] ? "style='text-align: {$attributes['metaAlignment']}; color: {$attributes['contentColor']}; font-family: {$attributes['metaFont']}'" : "style='color: {$attributes['contentColor']}; font-family: {$attributes['metaFont']}'"
-				);
-			} else {
-				$list_items_markup .= sprintf(
-					'<div class="ptam-block-post-grid-byline %s">',
-					isset( $attributes['changeCapitilization'] ) && $attributes['changeCapitilization'] ? 'ptam-text-lower-case' : ''
-				);
+
+			$show_meta = false;
+			if ( $attributes['displayCustomFields'] || ( isset( $attributes['displayPostAuthor'] ) && $attributes['displayPostAuthor'] ) || ( isset( $attributes['displayTaxonomies'] ) && $attributes['displayTaxonomies'] ) || ( isset( $attributes['displayPostDate'] ) && $attributes['displayPostDate'] ) ) {
+				$show_meta = true;
+			}
+
+			if ( $show_meta ) {
+				// Wrap the byline content.
+				if ( ! $attributes['removeStyles'] ) {
+					$list_items_markup .= sprintf(
+						'<div class="ptam-block-post-grid-byline %s" %s>',
+						isset( $attributes['changeCapitilization'] ) && $attributes['changeCapitilization'] ? 'ptam-text-lower-case' : '',
+						'grid' === $attributes['postLayout'] ? "style='text-align: {$attributes['metaAlignment']}; color: {$attributes['contentColor']}; font-family: {$attributes['metaFont']}'" : "style='color: {$attributes['contentColor']}; font-family: {$attributes['metaFont']}'"
+					);
+				} else {
+					$list_items_markup .= sprintf(
+						'<div class="ptam-block-post-grid-byline %s">',
+						isset( $attributes['changeCapitilization'] ) && $attributes['changeCapitilization'] ? 'ptam-text-lower-case' : ''
+					);
+				}
 			}
 
 			// Get the featured image.
@@ -381,18 +420,20 @@ function ptam_custom_posts( $attributes ) {
 			}
 
 			// Close the byline content.
-			$list_items_markup .= sprintf(
-				'</div>'
-			);
+			if ( $show_meta ) {
+				$list_items_markup .= sprintf(
+					'</div>'
+				);
+			}
 
 			// Wrap the excerpt content.
 			if ( ! $attributes['removeStyles'] ) {
 				$list_items_markup .= sprintf(
-					'<div class="ptam-block-post-grid-excerpt" %s>',
+					'<p class="ptam-block-post-grid-excerpt" %s>',
 					'grid' === $attributes['postLayout'] ? "style='text-align: {$attributes['contentAlignment']}; color: {$attributes['contentColor']}; font-family: {$attributes['contentFont']}'" : "style='color: {$attributes['contentColor']}; font-family: {$attributes['contentFont']}'"
 				);
 			} else {
-				$list_items_markup .= '<div class="ptam-block-post-grid-excerpt">';
+				$list_items_markup .= '<p class="ptam-block-post-grid-excerpt">';
 			}
 
 			// Get the excerpt.
@@ -411,22 +452,23 @@ function ptam_custom_posts( $attributes ) {
 			if ( isset( $attributes['displayPostExcerpt'] ) && $attributes['displayPostExcerpt'] ) {
 				$list_items_markup .= wp_kses_post( $excerpt );
 			}
-
-			if ( isset( $attributes['displayPostLink'] ) && $attributes['displayPostLink'] ) {
-				if ( ! $attributes['removeStyles'] ) {
-					$list_items_markup .= sprintf(
-						'<p><a class="ptam-block-post-grid-link ptam-text-link" href="%1$s" rel="bookmark" style="color: %3$s; font-family: %4$s">%2$s</a></p>',
-						esc_url( get_permalink( $post_id ) ),
-						esc_html( $attributes['readMoreText'] ),
-						esc_attr( $attributes['continueReadingColor'] ),
-						esc_attr( $attributes['continueReadingFont'] )
-					);
-				} else {
-					$list_items_markup .= sprintf(
-						'<p><a class="ptam-block-post-grid-link ptam-text-link" href="%1$s" rel="bookmark">%2$s</a></p>',
-						esc_url( get_permalink( $post_id ) ),
-						esc_html( $attributes['readMoreText'] )
-					);
+			if ( $post_type_object->publicly_queryable ) {
+				if ( isset( $attributes['displayPostLink'] ) && $attributes['displayPostLink'] ) {
+					if ( ! $attributes['removeStyles'] ) {
+						$list_items_markup .= sprintf(
+							'<p class="ptam-block-post-grid-link-wrapper"><a class="ptam-block-post-grid-link ptam-text-link" href="%1$s" rel="bookmark" style="color: %3$s; font-family: %4$s">%2$s</a></p>',
+							esc_url( get_permalink( $post_id ) ),
+							esc_html( $attributes['readMoreText'] ),
+							esc_attr( $attributes['continueReadingColor'] ),
+							esc_attr( $attributes['continueReadingFont'] )
+						);
+					} else {
+						$list_items_markup .= sprintf(
+							'<p class="ptam-block-post-grid-link-wrapper"><a class="ptam-block-post-grid-link ptam-text-link" href="%1$s" rel="bookmark">%2$s</a></p>',
+							esc_url( get_permalink( $post_id ) ),
+							esc_html( $attributes['readMoreText'] )
+						);
+					}
 				}
 			}
 
@@ -447,7 +489,7 @@ function ptam_custom_posts( $attributes ) {
 
 			// Close the excerpt content.
 			$list_items_markup .= sprintf(
-				'</div>'
+				'</p>'
 			);
 
 			// Get the taxonomies.
