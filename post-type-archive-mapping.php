@@ -4,7 +4,7 @@ Plugin Name: Custom Post Types Block
 Plugin URI: https://mediaron.com/portfolio/post-type-archive-mapping/
 Description: Map your post type archives to a page and use our Gutenberg block to show posts
 Author: Ronald Huereca
-Version: 3.2.2
+Version: 3.3.0
 Requires at least: 5.3
 Author URI: https://mediaron.com
 Contributors: ronalfy
@@ -13,7 +13,7 @@ Domain Path: /languages
 Credit: Forked from https://github.com/bigwing/post-type-archive-mapping
 Credit: Gutenberg block based on Atomic Blocks
 */
-define( 'PTAM_VERSION', '3.2.2' );
+define( 'PTAM_VERSION', '3.3.0' );
 
 /**
  * Main plugin class.
@@ -364,3 +364,12 @@ add_action(
 		PostTypeArchiveMapping::get_instance();
 	}
 );
+
+global $wp_embed;
+add_filter( 'ptam_the_content', array( $wp_embed, 'run_shortcode' ), 8 );
+add_filter( 'ptam_the_content', array( $wp_embed, 'autoembed' ), 8 );
+add_filter( 'ptam_the_content', 'wptexturize' );
+add_filter( 'ptam_the_content', 'convert_chars' );
+add_filter( 'ptam_the_content', 'wpautop' );
+add_filter( 'ptam_the_content', 'shortcode_unautop' );
+add_filter( 'ptam_the_content', 'do_shortcode' );
