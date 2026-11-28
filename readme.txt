@@ -1,43 +1,35 @@
-=== Custom Post Types Block ===
-Contributors: ronalfy, chrislogan
-Tags: custom post types, archive, mapping, gutenberg, block, taxonomy, terms
-Requires at least: 5.3
-Requires PHP: 5.6
-Tested up to: 5.4
-Stable tag: 3.3.0
+=== Custom Query Blocks ===
+Contributors: ronalfy
+Tags: map pages, archives, post type block, adopt-me, category grid
+Requires at least: 6.5
+Requires PHP: 7.2
+Tested up to: 7.2
+Stable tag: 5.7.5
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
-Donate link: https://mediaron.com/give/
+Donate link: https://github.com/MediaRon/post-type-archive-mapping
 
-A WordPress plugin for displaying posts using a Gutenberg block. Works well with posts, pages, custom post types, taxonomies, and terms.
+Map your archives to pages. Map 404 and term archives as well.
 
 == Description ==
 
-A WordPress plugin for displaying posts using a Gutenberg block. Works well with posts, pages, custom post types, taxonomies, and terms.
+A WordPress plugin for displaying posts and terms (e.g., categories) using a Gutenberg block. Works well with posts, pages, custom post types, taxonomies, and terms.
 
-You can also map a post type archive to page, as well as map term archives to a page.
+Bonus
+> **Plugin Up for Adoption**
+> Custom Query Blocks will be im maintenance mode after October 1, 2026. Please find a replacement. Successor <a href="https://github.com/ronalfy/archive-pages-pro/releases/tag/1.0.2">Archive Pages Pro</a> has been archived and released.
 
-<a href="https://mediaron.com/custom-post-types-block/">View Documentation and Overview</a>
-
-=== Gutenberg Block ===
-
-This 4-minute video covers how the Gutenberg block works.
-
-https://www.youtube.com/watch?v=YmlHOj68MeU&rel=0
+<ul>
+	<li>Map your post type archives to a page for customization of the post type archive page.</li>
+	<li>Map your category archives to a page for customization of the term archive page.</li>
+	<li>Map your 404 template to a page and easily customize your 404 page.</li>
+</ul>
 
 === Post Type Archive Mapping ===
 
-This plugin also allows you to map your custom post type archive pages. Just create a page and go to Settings->Reading to set the page for your archive.
+This plugin allows you to map your custom post type archive pages. Just create a page and go to Settings->Reading to set the page for your archive.
 
 Ensure your post types have <code>has_archive</code> set to true.
-
-You can also map term archives to pages by editing a term in the admin area.
-
-The plugin has a new Gutenberg block based on Atomic Blocks that will allow you to select which posts to display on your archive page. It even supports pagination.
-
-See below for an overview of how Archive Mapping works:
-
-https://www.youtube.com/watch?v=QT0QIdTBrdk?rel=0
 
 <ul>
 <li>Select a Public page to use as your post type archive page.</li>
@@ -48,7 +40,7 @@ https://www.youtube.com/watch?v=QT0QIdTBrdk?rel=0
 
 === Term Archive Mapping ===
 
-This plugin also allows you to map your term archives to a page. Just create a page and go to edit your term to set the archive page.
+This plugin also allows you to map your term archives to a page. Just create a page and go edit your term to set the archive page.
 
 <ul>
 <li>Create a public page to use as your term archive.</li>
@@ -56,6 +48,18 @@ This plugin also allows you to map your term archives to a page. Just create a p
 <li>View the term and you will see your selected page.</li>
 <li>Use Gutenberg on your public page to customize the archive.</li>
 </ul>
+
+=== 404 Page Mapping ===
+
+This plugin allows you to map a page to your 404 template, so you can customize a 404 page as needed.
+
+=== Development is on GitHub ===
+
+<a href="https://github.com/ronalfy/post-type-archive-mapping">Development is on GitHub</a>
+
+=== Archive Pages Pro ===
+
+<a href="https://github.com/ronalfy/archive-pages-pro/releases/tag/1.0.2">Archive Pages Pro</a> was the pro version of this plugin, but has been archived and released.
 
 == Installation ==
 
@@ -76,11 +80,13 @@ Term Archive Mapping
 3. View the term and you will see your selected page.
 4. Use Gutenberg on your public page to customize the archive.
 
+404 Template Mapping
+
+1. Visit Settings->Reading and map your 404 template to a page.
+2. Customize the new 404 page.
+3. Navigate to a broken URL to preview the 404 page.
+
 == Frequently Asked Questions ==
-
-= Can I Add Custom Fields? =
-
-Yes! The plugin supports regular post meta and also Advanced Custom Fields.
 
 = I don't see the post types. What's wrong? =
 
@@ -88,7 +94,7 @@ Make sure your post type has <code>has_archive</code> set to true and <code>show
 
 = Can you do posts instead of pages? =
 
-This plugin should work for any post type.
+This plugin will only allow mapping to pages.
 
 = Does this plugin work with term (e.g., category) archives? =
 
@@ -96,16 +102,152 @@ Yes. Edit a term and you can map it to any page.
 
 = I need help. Can you help me? =
 
-Yes, just post in the support forums here and I'll do my best to address your issue. For priority support, you can <a href="https://mediaron.com/support/">visit my support form</a>.
+Yes, just post in the support forums here and I'll do my best to address your issue.
 
 == Screenshots ==
 
 1. Setting up the custom post types block.
 2. Styling the block.
-3. Settings->Reading option.
-4. Term archive option.
+3. New Term Grid Block.
+4. Settings->Reading option.
+5. Term archive option.
 
 == Changelog ==
+
+= 5.7.5 =
+* Released 2026-11-28
+* Compatibility: Tested with WordPress 7.2.
+* Bug fix: Term Grid include/exclude selection now refreshes the preview on the current change (no one-toggle lag).
+* Bug fix: Featured Posts excerpts strip images and other HTML so excerpts stay text-only in the editor and on the front end.
+* Enhancement: Custom Posts color settings consolidated into a single color panel.
+
+= 5.7.0 =
+* Released 2026-10-09
+* Security fix: escape and allowlist allowed for XSS in block markup if edited and output.
+
+= 5.6.0 =
+* Released 2026-03-06
+* Security Fix: Finalizing resolving XSS issue with image alignment as reported by Patchstack.
+
+= 5.5.0 =
+* Released 2026-02-19
+* Security Fix: Resolving XSS issue with image alignment as reported by Patchstack.
+* Bug fix: Resolving PHP warnings when registering classes.
+* Enhancement/fix: Blocks are now compatible with Block.json v3.
+
+= 5.4.0 =
+* Released 2025-11-15
+* Resolving XSS vulnerability with title tag as reported via Patchstack. Ensuring compatibility with WP 6.9.
+
+= 5.3.1 =
+* Released 2024-08-27
+* Fixing some deprecation notices in blocks.
+* Adding information about new plugin Archive Pages Pro.
+* Misc. copy updates.
+
+= 5.3.0 =
+* Released 2024-07-10
+* Hardening REST APIs based on security report from the WordPress security team.
+* This is a security release and we recommend updating as soon as possible.
+
+= 5.2.0 =
+* Released 2024-03-17
+* Fixing a bug in the Term Grid block where the SearchListControl in Woo Components was throwing an error, so the component was reworked.
+
+= 5.1.6 =
+* Released 2023-03-17
+* Fixing a bug where the term grid didn't show on the frontend.
+
+= 5.1.5 =
+* Released 2022-10-02
+* Fixing a bug where a term would not save in the custom post types block.
+
+= 5.1.4 =
+* Released 2022-10-01
+* Updated build scripts.
+* Fixing schema errors when it comes to registering attributes.
+
+= 5.1.2 =
+* Released 2021-07-28
+* Fixing block categories for WP 5.8.
+
+= 5.1.0 =
+* Released 2021-03-25
+* Seeking volunteer devs if you want to learn blocks and help lower the build size.
+* Feature: Can disable post type mapping via the settings page.
+* Feature: Can disable the blocks via the settings page.
+* Feature: Can disable the columns on the pages screen.
+* Feature: Can disable the created image sizes.
+* Feature: New admin options to enable/disable settings.
+* Bug fix: Selecting individual terms in the term block would not reflect on the front-end.
+* Misc: Removing block icon from the Add Blocks screen.
+* Misc: Updating block icons and color scheme.
+* Bug fix: Tweaking word-break in the terms block.
+
+= 5.0.6 =
+* Released 2021-03-09
+* Fixing term saving causing archives to fail.
+
+= 5.0.5 =
+* Released 2021-02-12
+* Mapping to pages now shows a hierachy to more easily select pages.
+* New branding. Hopefully less spammy.
+* Making readme more descriptive of what the plugin does.
+
+= 5.0.1 =
+* Released 2021-02-12
+* Fixed the Term block with the block erroring out when modifying the query parameters.
+* Testing with WordPress 5.7.
+
+= 5.0.0 =
+* Released 2020-09-07
+* Added ability to map 404 to a page.
+* Fixed Gutenberg bugs in the Custom Post Types block and Featured Posts block.
+
+= 4.5.5 =
+* Released 2020-08-23
+* Minimium supported version is now WordPress 5.5
+* Fixed pagination for WP 5.5.
+* Fixed REST API errors for WP 5.5.
+* Miscellaneous block fixes and updates.
+
+= 4.5.3 =
+* Released 2020-05-17
+* Added Polylang support when mapping posts. Added WPML support for the main Custom Post Types block.
+
+= 4.5.2 =
+* Released 2020-05-01
+* Removing the term redirect as some pages would get "stuck."
+
+= 4.5.1 =
+* Released 2020-04-29
+* Added pagination to the Featured Posts by Category Block.
+
+= 4.5.0 =
+* Released 2020-04-20
+* Added featured posts by category block.
+* Added block previews.
+* New plugin name: Custom Query Blocks
+
+= 4.0.5 -
+* Released 2020-04-16
+* Added compatibility for Yoast SEO.
+
+= 4.0.1 =
+* Released 2020-04-12
+* New block: Term (Category) Grid Block.
+* HOT FIX: Term Grid wasn't loading.
+
+= 3.3.5 =
+* Released 2020-04-07
+* Updated plugin architecture.
+* Show mapped pages and its own column.
+* Mapped term pages now redirect to the correct term.
+* Added new contributor: <a href="https://www.easywebdesigntutorials.com/">Paal Joachim</a>.
+
+= 3.3.1 =
+* Released 2020-04-01
+* Fixing PHP notice saying invalid argument for foreach statement.
 
 = 3.3.0 =
 
@@ -241,23 +383,5 @@ Yes, just post in the support forums here and I'll do my best to address your is
 
 == Upgrade Notice ==
 
-= 3.3.0 =
-New full post mode for showing off the full post. Option to remove the link from the title.
-
-= 3.2.2 =
-Plugin was having conflicts with other admin screens when saving terms, resulting in a 403 error.
-
-= 3.2.1 =
-Added ability to map term archives to pages. Added support for translations. Revised loading screen to make it easier on translators. Spanish transators: THANK YOU. There are a few strings left to translate.
-
-= 3.2.0 =
-Added ability to map term archives to pages.
-
-= 3.1.1 =
-Added several order and orderby parameters.
-
-= 3.1.0 =
-Numerous tweaks. Please see the changelog for changes.
-
-= 3.0.9 =
-Added the ability to set a fallback image for the featured image.
+= 5.7.5 =
+WordPress 7.2 compatibility, Term Grid preview fix, Featured Posts excerpt cleanup, and Custom Posts color UI improvements.

@@ -1,19 +1,33 @@
 <?php // phpcs:ignore
 /*
-Plugin Name: Custom Post Types Block
-Plugin URI: https://mediaron.com/portfolio/post-type-archive-mapping/
-Description: Map your post type archives to a page and use our Gutenberg block to show posts
-Author: Ronald Huereca
-Version: 3.3.0
-Requires at least: 5.3
+Plugin Name: Custom Query Blocks
+Plugin URI: https://mediaron.com/custom-query-blocks/
+Description: Map your post type and term archives to a page and use our Gutenberg blocks to show posts or terms.
+Author: MediaRon LLC
+Version: 5.7.5
+Requires at least: 6.5
 Author URI: https://mediaron.com
-Contributors: ronalfy
+Contributors: MediaRon LLC
 Text Domain: post-type-archive-mapping
 Domain Path: /languages
+License: GPL v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Credit: Forked from https://github.com/bigwing/post-type-archive-mapping
 Credit: Gutenberg block based on Atomic Blocks
+Credit: Chris Logan for the initial idea.
+Credit: Paal Joaquim for UX and Issue Triage.
 */
-define( 'PTAM_VERSION', '3.3.0' );
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+define( 'PTAM_VERSION', '5.7.5' );
+define( 'PTAM_FILE', __FILE__ );
+define( 'PTAM_SPONSORS_URL', 'https://github.com/sponsors/MediaRon' );
+
+require_once 'autoloader.php';
+
+use PTAM\Includes\Admin\Options;
 
 /**
  * Main plugin class.
@@ -67,8 +81,57 @@ class PostTypeArchiveMapping {
 	 */
 	private function __construct() {
 		add_action( 'init', array( $this, 'init' ), 9 );
-		load_plugin_textdomain( 'post-type-archive-mapping', false, basename( dirname( __FILE__ ) ) . '/languages' );
-		include 'src/select-posts.php';
+
+		// Register scripts/styles for the plugin.
+		$enqueue = new PTAM\Includes\Enqueue();
+		$enqueue->run();
+
+		// Run if blocks are enabled.
+		if ( false === Options::is_blocks_disabled() ) {
+			// Register REST for the plugin.
+			$rest = new PTAM\Includes\Rest\Rest();
+			$rest->run();
+
+			// Register Custom Post Type Block.
+			$cpt_block_one = new PTAM\Includes\Blocks\Custom_Post_Types\Custom_Post_Types();
+			$cpt_block_one->run();
+
+			// Register Term Grid Block.
+			$term_grid = new PTAM\Includes\Blocks\Term_Grid\Terms();
+			$term_grid->run();
+
+			// Register Featured Post Block.
+			$featured_posts = new PTAM\Includes\Blocks\Featured_Posts\Posts();
+			$featured_posts->run();
+
+			// Gutenberg Helper which sets the block categories.
+			$gutenberg = new PTAM\Includes\Admin\Gutenberg();
+			$gutenberg->run();
+		}
+
+		/**
+		 * Filter to disable archive mapping.
+		 * This is useful if you want to use the blocks but not the archive mapping.
+		 *
+		 * @since 5.1.8
+		 */
+		$ptam_disabled = apply_filters( 'ptam_archive_mapping_disabled', false );
+
+		// Run if page columns are enabled.
+		if ( false === Options::is_page_columns_disabled() && false === Options::is_archive_mapping_disabled() && ! $ptam_disabled ) {
+			// Page columns.
+			$page_columns = new PTAM\Includes\Admin\Page_Columns();
+			$page_columns->run();
+		}
+
+		if ( ! $ptam_disabled ) {
+			// Yoast Compatibility.
+			$yoast = new PTAM\Includes\Yoast();
+			$yoast->run();
+		}
+
+		// Admin settings.
+		new PTAM\Includes\Admin\Admin_Settings();
 	} //end constructor
 
 	/**
@@ -82,10 +145,72 @@ class PostTypeArchiveMapping {
 	 * @see __construct
 	 */
 	public function init() {
-		// Admin Settings.
-		add_action( 'admin_init', array( $this, 'init_admin_settings' ) );
-		add_action( 'pre_get_posts', array( $this, 'maybe_override_archive' ) );
+
+		/**
+		 * Filter to disable archive mapping.
+		 * This is useful if you want to use the blocks but not the archive mapping.
+		 *
+		 * @since 5.1.8
+		 */
+		$ptam_disabled = apply_filters( 'ptam_archive_mapping_disabled', false );
+
+		// Check if archive mapping is disabled.
+		if ( false === Options::is_archive_mapping_disabled() && ! $ptam_disabled ) {
+			// Archive mapping settings.
+			add_action( 'admin_init', array( $this, 'init_admin_settings' ) );
+			add_action( 'pre_get_posts', array( $this, 'maybe_override_archive' ) );
+
+			// Output admin notices once when saving archive mapping.
+			add_action( 'admin_notices', array( $this, 'admin_notices' ) );
+
+			// 404 page detection.
+			add_filter( 'template_include', array( $this, 'maybe_force_404_template' ), 1 );
+		}
 	} //end init
+
+	/**
+	 * This is a catch-all. Any 404 error not caught will be directed here.
+	 * If a 404 error is caught, will load the page template instead.
+	 *
+	 * @param string $template The regular template.
+	 *
+	 * @return string $template The updated template.
+	 */
+	public function maybe_force_404_template( $template ) {
+		if ( is_404() ) {
+			$page_id_404 = absint( get_option( 'post-type-archive-mapping-404', 0 ) );
+			if ( $page_id_404 > 0 ) {
+				$args = array(
+					'post_type'      => 'page',
+					'page_id'        => $page_id_404,
+					'post_status'    => 'publish',
+					'posts_per_page' => 1,
+				);
+				/* I wise woman once told me to never use query_posts. Like NEVER. I had no choice here. */
+				query_posts( // phpcs:ignore
+					$args
+				);
+				return get_page_template();
+			}
+		}
+		return $template;
+	}
+
+	/**
+	 * Add admin notices when things go wrong.
+	 *
+	 * @since 3.3.5
+	 */
+	public function admin_notices() {
+		// Check for any term errors.
+		if ( get_option( 'ptam_error_message', '' ) ) {
+			printf(
+				'<div class="notice error"><strong><p>%s</p></strong></div>',
+				esc_html( get_option( 'ptam_error_message', '' ) )
+			);
+			delete_option( 'ptam_error_message' );
+		}
+	}
 
 	/**
 	 * Override an archive page based on passed query arguments.
@@ -96,14 +221,15 @@ class PostTypeArchiveMapping {
 		if ( is_admin() ) {
 			return $query;
 		}
-
 		// Maybe Redirect.
 		if ( is_page() ) {
 			$object_id = get_queried_object_id();
-			$meta      = get_post_meta( $object_id, '_post_type_mapped', true );
-			if ( $meta ) {
-				wp_safe_redirect( get_post_type_archive_link( $meta ) );
-				exit();
+			$post_meta = get_post_meta( $object_id, '_post_type_mapped', true );
+			if ( $post_meta ) {
+				if ( $post_meta && ! get_query_var( 'redirected' ) ) {
+					wp_safe_redirect( get_post_type_archive_link( $post_meta ) );
+					exit;
+				}
 			} else {
 				if ( get_query_var( 'paged' ) ) {
 					$query->set( 'paged', get_query_var( 'paged' ) );
@@ -129,27 +255,38 @@ class PostTypeArchiveMapping {
 		if ( is_null( $this->paged ) ) {
 			$this->paged = get_query_var( 'paged' );
 		}
-		foreach ( $post_types as $post_type => $post_id ) {
-			if ( is_post_type_archive( $post_type ) && 'default' !== $post_id && $query->is_main_query() ) {
-				$post_id = absint( $post_id );
-				$query->set( 'post_type', 'page' );
-				$query->set( 'page_id', $post_id );
-				$query->set( 'paged', $this->paged );
-				$query->is_archive           = false;
-				$query->is_single            = true;
-				$query->is_singular          = true;
-				$query->is_post_type_archive = false;
-
-				$this->paged_reset = true;
+		if ( is_array( $post_types ) && ! empty( $post_types ) ) {
+			foreach ( $post_types as $post_type => $post_id ) {
+				if ( is_post_type_archive( $post_type ) && 'default' !== $post_id && $query->is_main_query() ) {
+					$post_id = absint( $post_id );
+					$post_id = apply_filters( 'wpml_object_id', $post_id, 'page', true );
+					$query->set( 'post_type', 'page' );
+					$query->set( 'page_id', $post_id );
+					$query->set( 'redirected', true );
+					$query->set( 'original_archive_type', 'page' );
+					$query->set( 'original_archive_id', $post_type );
+					$query->set( 'term_tax', '' );
+					$query->set( 'paged', $this->paged );
+					$query->is_archive           = false;
+					$query->is_single            = true;
+					$query->is_singular          = true;
+					$query->is_post_type_archive = false;
+					$this->paged_reset           = true;
+				}
 			}
 		}
 		if ( is_tax() || $query->is_category || $query->is_tag ) {
 			$post_id = get_term_meta( get_queried_object_id(), '_term_archive_mapping', true );
+			$term    = get_queried_object();
 			if ( $post_id && 'default' !== $post_id ) {
 				$post_id = absint( $post_id );
 				$query->set( 'post_type', 'page' );
 				$query->set( 'page_id', $post_id );
+				$query->set( 'redirected', true );
 				$query->set( 'paged', $this->paged );
+				$query->set( 'original_archive_type', 'term' );
+				$query->set( 'original_archive_id', absint( $term->term_id ) );
+				$query->set( 'term_tax', sanitize_text_field( $term->taxonomy ) );
 				$query->is_page              = true;
 				$query->is_archive           = false;
 				$query->is_category          = false;
@@ -205,7 +342,20 @@ class PostTypeArchiveMapping {
 		$query = "delete from {$wpdb->postmeta} where meta_key = '_post_type_mapped'";
 		$wpdb->query( $query ); // phpcs:ignore
 		foreach ( $args as $post_type => $page_id ) {
-			update_post_meta( $page_id, '_post_type_mapped', $post_type );
+			$maybe_mapped = get_post_meta( $page_id, '_term_mapped', true );
+			if ( $maybe_mapped ) {
+				update_option(
+					'ptam_error_message',
+					sprintf(
+						/* Translators: %s is the page title */
+						__( 'The page %s to map to a post type archive is already mapped to a term.', 'post-type-archive-mapping' ),
+						esc_html( get_the_title( $page_id ) )
+					)
+				);
+				unset( $args[ $post_type ] );
+			} else {
+				update_post_meta( $page_id, '_post_type_mapped', $post_type );
+			}
 		}
 		return $args;
 	}
@@ -242,8 +392,15 @@ class PostTypeArchiveMapping {
 				'sanitize_callback' => array( $this, 'post_type_save' ),
 			)
 		);
+		register_setting(
+			'reading',
+			'post-type-archive-mapping-404',
+			array(
+				'sanitize_callback' => 'absint',
+			)
+		);
 
-		add_settings_section( 'post-type-archive-mapping', _x( 'Post Type Archive Mapping', 'plugin settings heading', 'post-type-archive-mapping' ), array( $this, 'settings_section' ), 'reading' );
+		add_settings_section( 'post-type-archive-mapping', _x( 'Page/Item Mapping', 'plugin settings heading', 'post-type-archive-mapping' ), array( $this, 'settings_section' ), 'reading' );
 
 		add_settings_field(
 			'post-type-archive-mapping',
@@ -253,6 +410,13 @@ class PostTypeArchiveMapping {
 			'post-type-archive-mapping'
 		);
 
+		add_settings_field(
+			'post-type-archive-mapping-404',
+			__( '404 Page', 'post-type-archive-mapping' ),
+			array( $this, 'add_settings_404_page' ),
+			'reading',
+			'post-type-archive-mapping'
+		);
 	}
 
 	/**
@@ -262,39 +426,74 @@ class PostTypeArchiveMapping {
 	 */
 	public function add_settings_post_types( $args ) {
 		$output     = get_option( 'post-type-archive-mapping', array() );
-		$posts      = get_posts(
-			array(
-				'post_status'    => array( 'publish' ),
-				'posts_per_page' => 200, // phpcs:ignore
-				'post_type'      => 'page',
-				'orderby'        => 'name',
-				'order'          => 'ASC',
-			)
-		);
 		$post_types = get_post_types(
 			array(
 				'public'      => true,
 				'has_archive' => true,
 			)
 		);
+		if ( empty( $post_types ) ) {
+			?>
+			<p><?php esc_html_e( 'There are no post types to map.', 'post-type-archive-mapping' ); ?></p>
+			<?php
+			return;
+		}
 		foreach ( $post_types as $index => $post_type ) {
 			$selection = 'default';
 			if ( isset( $output[ $post_type ] ) ) {
 				$selection = $output[ $post_type ];
 			}
+			$post_type_label = $post_type;
+			$post_type_data  = get_post_type_object( $post_type );
+			if ( isset( $post_type_data->label ) && ! empty( $post_type_data->label ) ) {
+				$post_type_label = $post_type_data->label;
+			}
 			?>
-			<p><strong><?php echo esc_html( $post_type ); ?></strong></p>
-			<select name="post-type-archive-mapping[<?php echo esc_html( $post_type ); ?>]">
-				<option value="default"><?php esc_html_e( 'Default', 'post-type-archive-mapping' ); ?></option>
+			<div class="ptam-admin-reading-cpt">
+				<h3><?php esc_html_e( 'Post Type:', 'post-type-archive-mapping' ); ?> <?php echo esc_html( $post_type_label ); ?></h3>
 				<?php
-				foreach ( $posts as $post ) {
-					printf( '<option value="%d" %s>%s</option>', absint( $post->ID ), selected( $selection, $post->ID, false ), esc_html( $post->post_title ) );
-				}
+				wp_dropdown_pages(
+					array(
+						'selected'          => esc_attr( $selection ),
+						'name'              => esc_html( "post-type-archive-mapping[{$post_type}]" ),
+						'value_field'       => 'ID',
+						'option_none_value' => 'default',
+						'show_option_none'  => esc_html__( 'Default', 'post-type-archive-mapping' ),
+					)
+				);
 				?>
-			</select>
+			</div>
 			<?php
 		}
 		?>
+		<?php
+	}
+
+	/**
+	 * Add 404 page options to Settings->Reading screen.
+	 *
+	 * @param array $args No idea what these are.
+	 */
+	public function add_settings_404_page( $args ) {
+		$page_id_404 = get_option( 'post-type-archive-mapping-404', 0 );
+		if ( ! $page_id_404 ) {
+			$page_id_404 = -1;
+		}
+		?>
+		<div class="ptam-admin-reading-cpt">
+			<p class="description"><?php esc_html_e( 'Please select a page to map to your 404 page.', 'post-type-archive-mapping' ); ?></p>
+			<?php
+			wp_dropdown_pages(
+				array(
+					'selected'          => intval( $page_id_404 ),
+					'name'              => 'post-type-archive-mapping-404',
+					'value_field'       => 'ID',
+					'option_none_value' => 'default',
+					'show_option_none'  => esc_html__( 'Default', 'post-type-archive-mapping' ),
+				)
+			);
+			?>
+		</div>
 		<?php
 	}
 
@@ -305,26 +504,23 @@ class PostTypeArchiveMapping {
 	 * @param string $taxonomy The taxonomy.
 	 */
 	public function map_term_interface( $tag, $taxonomy = '' ) {
-		$posts   = get_posts(
-			array(
-				'post_status'    => array( 'publish' ),
-				'posts_per_page' => 200, // phpcs:ignore
-				'post_type'      => 'page',
-				'orderby'        => 'name',
-				'order'          => 'ASC',
-			)
-		);
 		$post_id = get_term_meta( $tag->term_id, '_term_archive_mapping', true );
+		if ( ! $post_id ) {
+			$post_id = -1;
+		}
 		?>
 		<h2><?php esc_html_e( 'Archive Mapping', 'post-type-archive-mapping' ); ?></h2>
-		<select name="term_post_type">
-			<option value="default"><?php esc_html_e( 'Default', 'post-type-archive-mapping' ); ?></option>
-			<?php
-			foreach ( $posts as $post ) {
-				printf( '<option value="%d" %s>%s</option>', absint( $post->ID ), selected( $post_id, $post->ID, false ), esc_html( $post->post_title ) );
-			}
-			?>
-		</select>
+		<?php
+		wp_dropdown_pages(
+			array(
+				'selected'          => intval( $post_id ),
+				'name'              => 'term_post_type',
+				'value_field'       => 'ID',
+				'option_none_value' => 'default',
+				'show_option_none'  => esc_html__( 'Default', 'post-type-archive-mapping' ),
+			)
+		);
+		?>
 		<p class="description"><?php esc_html_e( 'Map a term archive to a page.', 'post-type-archive-mapping' ); ?></p>
 		<?php
 	}
@@ -337,7 +533,11 @@ class PostTypeArchiveMapping {
 	public function save_mapped_term( $term_id ) {
 		if ( current_user_can( 'edit_term', $term_id ) ) {
 			$maybe_post_id = filter_input( INPUT_POST, 'term_post_type' );
-			if ( $maybe_post_id ) {
+			if ( 'default' === $maybe_post_id ) {
+				delete_post_meta( $maybe_post_id, '_term_mapped' );
+				delete_term_meta( $term_id, '_term_archive_mapping' );
+			} elseif ( $maybe_post_id ) {
+				update_post_meta( $maybe_post_id, '_term_mapped', $term_id );
 				update_term_meta( $term_id, '_term_archive_mapping', $maybe_post_id );
 			}
 		}
@@ -355,12 +555,11 @@ class PostTypeArchiveMapping {
 	 */
 	public function settings_section() {
 	}
-
 }
 
 add_action(
 	'plugins_loaded',
-	function() {
+	function () {
 		PostTypeArchiveMapping::get_instance();
 	}
 );
